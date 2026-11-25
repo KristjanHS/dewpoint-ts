@@ -7,7 +7,7 @@
 
 ## Finding: there are no Cursor configs
 
-Searched exhaustively in **both** `dewpoint-ts` and `dewpoint-ts`:
+Searched exhaustively in **both** this repo and its predecessor:
 - Working tree: no `.cursor/`, `.cursorrules`, or `*.mdc` anywhere (the only "cursor" string in the repo is a CSS `cursor:` property in `app/globals.css`).
 - Git history (`git log --all --diff-filter=A`): no Cursor/`.mdc`/AGENTS/Copilot/GEMINI.md file was ever committed.
 
