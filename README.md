@@ -1,48 +1,61 @@
-# Dew Point Advisor
+# dewpoint-ts
 
-Compare indoor vs outdoor dew points to decide when to ventilate. Uses OpenWeather for live data and forecasts, plus Estonian weather-station data.
+Compare indoor and outdoor dew points to know when to ventilate.
 
-**Live:** [https://dewpoint-ts.vercel.app](https://dewpoint-ts.vercel.app)
+Live: [https://dewpoint-ts.vercel.app](https://dewpoint-ts.vercel.app)
 
-![Dew Point Advisor screenshot](docs/screenshot.png)
+![dewpoint-ts screenshot](docs/screenshot.png)
 
-## Quickstart
-1) Install deps (Node 20.19+):
+## Quick start
+
+Needs Node 20.19+ and an OpenWeather API key.
+
 ```bash
 npm install
+cp .env.local.example .env.local   # then set OPENWEATHER_API_KEY in .env.local
+npm run dev                         # http://localhost:3000
 ```
-2) Env:
-```bash
-cp .env.local.example .env.local
-# add your key
-OPENWEATHER_API_KEY=...
-```
-3) Run locally:
-```bash
-npm run dev
-```
-4) Run tests:
+
+To deploy, import the repo in Vercel (it detects Next.js) and set `OPENWEATHER_API_KEY` there.
+
+## What it does
+
+- Finds your location by browser geolocation, or takes a city name.
+- Computes the outdoor dew point from OpenWeather's current reading and its forecast 6 and 12 hours out. The indoor dew point comes from the temperature and humidity you enter.
+- Tells you to ventilate (or run a heat-recovery unit) when the outdoor dew point is lower, and to keep it low when it is higher.
+- Plots a dew point heatmap over 13–27 °C and 50–98 % RH, with your indoor and outdoor points marked.
+- With geolocation on, adds humidity from the nearest Estonian weather station and readings from the nearest coastal sea station.
+
+## How it works
+
+A Next.js 15 app on Vercel: one client page (`app/page.tsx`) and three serverless routes under `app/api/`.
+The browser gets all its weather data from those routes. `weather` proxies OpenWeather current and forecast data, so the API key stays on the server.
+`humidity` and `beach` fetch XML from the Estonian Environment Agency's public API (`publicapi.envir.ee`), parse it with `xml2js`, and return the station closest by great-circle distance.
+When the current hour has no humidity data yet, `humidity` steps back an hour at a time, up to 3 hours.
+The dew point formula (Magnus, a = 17.625, b = 243.04 °C) and the advice rule are in `lib/dewpoint.ts`. Distance and station lookup are in `lib/geo.ts`.
+
+## How it was built
+
+Built with Claude Code. The test suite started as a written design (Vitest, one config, jsdom only for the page test), and a separate review pass read that design before any test code existed.
+It found that the design mocked the Plotly package, while the page loads Plotly through `next/dynamic`, so the mock would never have applied. It also found that `degToCompass` in `lib/geo.ts` returned `undefined` for bearings from 337.5° up to 360°, a production bug that the first geo test pinned and the same commit fixed.
+The design and an earlier agent-config cleanup are in [docs/plans/archive/](docs/plans/archive/). Method and agent setup: [claudeconf](https://github.com/KristjanHS/claudeconf).
+
+## Tests
+
 ```bash
 npm test
 ```
 
-### Deploy on Vercel
-- Push this repo to GitHub/GitLab.
-- Import in Vercel (root of this repo). It will auto-detect Next.js.
-- Set env var `OPENWEATHER_API_KEY`.
+37 tests (static count of `it(` and `test(` calls in the `app/` and `lib/` test files). They cover the dew point math, the geo helpers, all three API routes with `fetch`, env and clock stubbed, and a render of the page.
+The local gate before a commit is `npx tsc --noEmit`, `npm run lint`, `npm test`, then `npm run build`.
 
-## Project layout
-- `app/page.tsx` – client UI (geolocation or city input, dew point calc, heatmap).
-- `app/api/weather/route.ts` – serverless route proxying OpenWeather current + forecast.
-- `app/api/humidity/route.ts`, `app/api/beach/route.ts` – serverless routes for nearest Estonian weather-station humidity and coastal sea data.
-- `lib/dewpoint.ts` – dew point math and recommendation helper.
-- `lib/geo.ts` – distance and nearest-station helpers.
-- `app/globals.css` – styling.
+## Limits
 
-## How it was built
-
-Method and agent configuration: [claudeconf](https://github.com/KristjanHS/claudeconf).
+- The advice uses a fixed 2 °C band: dew points within ±2 °C of each other count as "close" (`lib/dewpoint.ts:10-11`).
+- Station humidity and coastal data cover Estonia only. Outside Estonia the nearest station returned is still an Estonian one (`app/api/humidity/route.ts:15-19`).
+- Without `OPENWEATHER_API_KEY` the weather route returns HTTP 500 and the page has no outdoor data (`app/api/weather/route.ts:31-35`).
+- Indoor temperature and humidity are typed in by hand (defaults 22 °C and 50 %), with no sensor input.
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file.
+MIT. See [LICENSE](LICENSE).
