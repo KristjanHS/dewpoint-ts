@@ -1,4 +1,5 @@
 # dewpoint-ts
+[![CI](https://github.com/KristjanHS/dewpoint-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/KristjanHS/dewpoint-ts/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Compare indoor and outdoor dew points to know when to ventilate.
 
@@ -46,8 +47,8 @@ The design and an earlier agent-config cleanup are in [docs/plans/archive/](docs
 npm test
 ```
 
-37 tests (static count of `it(` and `test(` calls in the `app/` and `lib/` test files). They cover the dew point math, the geo helpers, all three API routes with `fetch`, env and clock stubbed, and a render of the page.
-The local gate before a commit is `npx tsc --noEmit`, `npm run lint`, `npm test`, then `npm run build`.
+39 tests (static count of `it(` and `test(` calls in the `app/` and `lib/` test files). They cover the dew point math, the geo helpers, all three API routes with `fetch`, env and clock stubbed, and a render of the page. Four of them only check that dated doc names and relative Markdown links point at files in the repo.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, `npx tsc --noEmit`, `npm run lint` and `npm test` on every push to `main` and on every pull request. It skips `npm run build`, so run that locally before a commit.
 
 ## Limits
 
