@@ -9,7 +9,7 @@ Live: [https://dewpoint-ts.vercel.app](https://dewpoint-ts.vercel.app)
 
 ## Quick start
 
-Needs Node 20.19+ and an OpenWeather API key.
+Needs Node 20.19+ or 22.13+ and an OpenWeather API key.
 
 ```bash
 npm install
@@ -53,9 +53,9 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, `npx tsc --noEmit`, `npm run lint
 ## Limits
 
 - The advice uses a fixed 2 °C band: dew points within ±2 °C of each other count as "close" (`lib/dewpoint.ts:10-11`).
-- Station humidity and coastal data cover Estonia only. Outside Estonia the nearest station returned is still an Estonian one (`app/api/humidity/route.ts:15-19`).
+- Station humidity and coastal data cover Estonia only. Outside Estonia the nearest station returned is still an Estonian one (`app/api/humidity/route.ts:19`, `:121`).
 - Without `OPENWEATHER_API_KEY` the weather route returns HTTP 500 and the page has no outdoor data (`app/api/weather/route.ts:31-35`).
-- Indoor temperature and humidity are typed in by hand (defaults 22 °C and 50 %), with no sensor input.
+- Indoor temperature and humidity are typed in by hand (defaults 22 °C and 50 %), with no sensor input (`app/page.tsx:58-59`).
 
 ## License
 
