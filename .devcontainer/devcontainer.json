@@ -14,10 +14,14 @@
       ]
     }
   },
-  "updateContentCommand": "npm ci",
-  "postAttachCommand": {
-    "server": "npm run dev"
+  "secrets": {
+    "OPENWEATHER_API_KEY": {
+      "description": "OpenWeather API key",
+      "documentationUrl": "https://openweathermap.org/api"
+    }
   },
+  "updateContentCommand": "npm ci",
+  "postStartCommand": "npm run dev",
   "portsAttributes": {
     "3000": {
       "label": "Application",
