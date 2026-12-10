@@ -1,7 +1,7 @@
 # dewpoint-ts
 [![CI](https://github.com/KristjanHS/dewpoint-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/KristjanHS/dewpoint-ts/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Compare indoor and outdoor dew points to know when to ventilate.
+Compare indoor and outdoor dew points to know when to run run ventilate, for optimal in-door humidity.
 
 Live: [https://dewpoint-ts.vercel.app](https://dewpoint-ts.vercel.app)
 
