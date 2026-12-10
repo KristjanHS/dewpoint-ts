@@ -109,12 +109,38 @@ describe("dewPointGrid", () => {
     expectCovered(humidities, [55]);
   });
 
-  it("keeps humidity centres in (0, 100] and every value finite at the RH limits", () => {
-    const { humidities, grid } = dewPointGrid({ temp: 22, rh: 1 }, { temp: 5, rh: 99 });
-    expectCovered(humidities, [1, 99]);
-    expect(Math.min(...humidities)).toBeGreaterThan(0);
-    expect(Math.max(...humidities)).toBeLessThanOrEqual(100);
-    expect(grid.flat().every((v) => Number.isFinite(v))).toBe(true);
+  it.each([
+    [0, 0],
+    [0, 100],
+  ])(
+    "keeps humidity centres in [0, 100], uniformly spaced, with every value finite (RH %d / %d)",
+    (indoorRh, outdoorRh) => {
+      const { humidities, grid } = dewPointGrid(
+        { temp: 22, rh: indoorRh },
+        { temp: 5, rh: outdoorRh }
+      );
+      expect(humidities[0]).toBeGreaterThanOrEqual(0);
+      expect(humidities[humidities.length - 1]).toBeLessThanOrEqual(100);
+      const step = humidities[1] - humidities[0];
+      expect(step).toBeGreaterThan(0);
+      for (let i = 1; i < humidities.length; i++) {
+        expect(humidities[i] - humidities[i - 1]).toBeCloseTo(step, 9);
+      }
+      expect(grid.flat().every((v) => Number.isFinite(v))).toBe(true);
+    }
+  );
+
+  it.each([
+    [0, 0],
+    [0, 5],
+    [0.4, 1],
+    [100, 100],
+  ])("covers both readings at the RH clamp (RH %d / %d)", (indoorRh, outdoorRh) => {
+    const { humidities } = dewPointGrid(
+      { temp: 22, rh: indoorRh },
+      { temp: 5, rh: outdoorRh }
+    );
+    expectCovered(humidities, [indoorRh, outdoorRh]);
   });
 
   it("sizes the grid as humidities × temperatures for a dynamic range", () => {
@@ -130,6 +156,24 @@ describe("dewPointGrid", () => {
   it("falls back to the default grid on a non-finite reading", () => {
     const { temperatures, humidities } = dewPointGrid(
       { temp: NaN, rh: 50 },
+      { temp: 4.9, rh: 85 }
+    );
+    expect(temperatures).toEqual([13, 15, 17, 19, 21, 23, 25, 27]);
+    expect(humidities).toEqual([50, 58, 66, 74, 82, 90, 98]);
+  });
+
+  it("falls back to the default grid on a non-finite humidity", () => {
+    const { temperatures, humidities } = dewPointGrid(
+      { temp: 22, rh: NaN },
+      { temp: 4.9, rh: 85 }
+    );
+    expect(temperatures).toEqual([13, 15, 17, 19, 21, 23, 25, 27]);
+    expect(humidities).toEqual([50, 58, 66, 74, 82, 90, 98]);
+  });
+
+  it("falls back to the default grid on an infinite temperature", () => {
+    const { temperatures, humidities } = dewPointGrid(
+      { temp: Infinity, rh: 50 },
       { temp: 4.9, rh: 85 }
     );
     expect(temperatures).toEqual([13, 15, 17, 19, 21, 23, 25, 27]);

@@ -50,11 +50,11 @@ export function dewPointGrid(indoor?: Reading, outdoor?: Reading) {
     [indoor.temp, indoor.rh, outdoor.temp, outdoor.rh].every(Number.isFinite)
   ) {
     temperatures = axisCentres([indoor.temp, outdoor.temp], TEMP_AXIS);
-    // RH 0 has no dew point (log 0), so the lowest tile centre is floored.
-    humidities = axisCentres([indoor.rh, outdoor.rh], RH_AXIS).map((rh) => Math.max(RH_FLOOR, rh));
+    humidities = axisCentres([indoor.rh, outdoor.rh], RH_AXIS);
   }
+  // RH 0 has no dew point (log 0): the tile keeps its centre, its value is taken at the floor.
   const grid = humidities.map((rh) =>
-    temperatures.map((t) => Number(dewPoint(t, rh).toFixed(1)))
+    temperatures.map((t) => Number(dewPoint(t, Math.max(RH_FLOOR, rh)).toFixed(1)))
   );
   return { temperatures, humidities, grid };
 }
