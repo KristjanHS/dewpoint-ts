@@ -64,4 +64,75 @@ describe("dewPointGrid", () => {
       }
     }
   });
+
+  // Plotly draws each tile half a step either side of its centre.
+  const extent = (c: number[]) => [
+    c[0] - (c[1] - c[0]) / 2,
+    c[c.length - 1] + (c[c.length - 1] - c[c.length - 2]) / 2,
+  ];
+  const expectCovered = (centres: number[], values: number[]) => {
+    const [lo, hi] = extent(centres);
+    for (const v of values) {
+      expect(v).toBeGreaterThanOrEqual(lo);
+      expect(v).toBeLessThanOrEqual(hi);
+    }
+  };
+
+  it("covers a cold outdoor reading with tiles", () => {
+    const { temperatures, humidities } = dewPointGrid(
+      { temp: 22, rh: 50 },
+      { temp: 4.9, rh: 85 }
+    );
+    expectCovered(temperatures, [22, 4.9]);
+    expectCovered(humidities, [50, 85]);
+  });
+
+  it("covers a dry indoor reading (RH 25 %)", () => {
+    const { humidities } = dewPointGrid({ temp: 22, rh: 25 }, { temp: 15, rh: 60 });
+    expectCovered(humidities, [25, 60]);
+  });
+
+  it("covers extreme temperatures within the column cap", () => {
+    const { temperatures } = dewPointGrid({ temp: 35, rh: 50 }, { temp: -25, rh: 60 });
+    expectCovered(temperatures, [35, -25]);
+    expect(temperatures.length).toBeLessThanOrEqual(16);
+  });
+
+  it("still gives a real grid when both readings are identical", () => {
+    const { temperatures, humidities } = dewPointGrid(
+      { temp: 20, rh: 55 },
+      { temp: 20, rh: 55 }
+    );
+    expect(temperatures.length).toBeGreaterThanOrEqual(8);
+    expect(humidities.length).toBeGreaterThanOrEqual(6);
+    expectCovered(temperatures, [20]);
+    expectCovered(humidities, [55]);
+  });
+
+  it("keeps humidity centres in (0, 100] and every value finite at the RH limits", () => {
+    const { humidities, grid } = dewPointGrid({ temp: 22, rh: 1 }, { temp: 5, rh: 99 });
+    expectCovered(humidities, [1, 99]);
+    expect(Math.min(...humidities)).toBeGreaterThan(0);
+    expect(Math.max(...humidities)).toBeLessThanOrEqual(100);
+    expect(grid.flat().every((v) => Number.isFinite(v))).toBe(true);
+  });
+
+  it("sizes the grid as humidities × temperatures for a dynamic range", () => {
+    const { temperatures, humidities, grid } = dewPointGrid(
+      { temp: 22, rh: 50 },
+      { temp: -8, rh: 90 }
+    );
+    expect(temperatures[0]).toBeLessThan(0);
+    expect(grid).toHaveLength(humidities.length);
+    expect(grid.every((row) => row.length === temperatures.length)).toBe(true);
+  });
+
+  it("falls back to the default grid on a non-finite reading", () => {
+    const { temperatures, humidities } = dewPointGrid(
+      { temp: NaN, rh: 50 },
+      { temp: 4.9, rh: 85 }
+    );
+    expect(temperatures).toEqual([13, 15, 17, 19, 21, 23, 25, 27]);
+    expect(humidities).toEqual([50, 58, 66, 74, 82, 90, 98]);
+  });
 });

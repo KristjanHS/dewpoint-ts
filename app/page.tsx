@@ -158,7 +158,14 @@ export default function Page() {
   const indoorDew = useMemo(() => dewPoint(indoorTemp, indoorRh), [indoorTemp, indoorRh]);
   const outdoorDew = useMemo(() => dewPoint(outdoorTemp, outdoorRh), [outdoorTemp, outdoorRh]);
 
-  const grid = useMemo(() => dewPointGrid(), []);
+  const grid = useMemo(
+    () =>
+      dewPointGrid(
+        { temp: indoorTemp, rh: indoorRh },
+        { temp: outdoorTemp, rh: outdoorRh }
+      ),
+    [indoorTemp, indoorRh, outdoorTemp, outdoorRh]
+  );
   const zRange = useMemo(() => {
     const flat = grid.grid.flat();
     return { min: Math.min(...flat), max: Math.max(...flat) };
