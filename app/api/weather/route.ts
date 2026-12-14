@@ -50,13 +50,12 @@ export async function GET(req: Request) {
   }
 
   const weatherUrl = `${BASE}/weather?${locator}&units=metric&appid=${apiKey}`;
-  const debug = { weatherUrl, forecastUrl: "" };
 
   const weatherRes = await fetch(weatherUrl, { cache: "no-store" });
   if (!weatherRes.ok) {
     const detail = await weatherRes.text();
     return NextResponse.json(
-      { error: "Weather fetch failed", detail, debug },
+      { error: "Weather fetch failed", detail },
       { status: weatherRes.status }
     );
   }
@@ -69,7 +68,6 @@ export async function GET(req: Request) {
 
   if (coordLat != null && coordLon != null) {
     const forecastUrl = `${BASE}/forecast?lat=${coordLat}&lon=${coordLon}&units=metric&appid=${apiKey}`;
-    debug.forecastUrl = forecastUrl;
     const forecastRes = await fetch(forecastUrl, { cache: "no-store" });
     if (forecastRes.ok) {
       forecast = await forecastRes.json();
@@ -84,7 +82,6 @@ export async function GET(req: Request) {
   return NextResponse.json({
     weather,
     forecast,
-    picked,
-    debug
+    picked
   });
 }

@@ -20,7 +20,6 @@ type WeatherResponse = {
     main?: { temp?: number; humidity?: number };
   };
   picked?: { sixHour?: ForecastPoint; twelveHour?: ForecastPoint };
-  debug?: { weatherUrl?: string; forecastUrl?: string };
   error?: string;
   detail?: string;
 };
@@ -46,17 +45,24 @@ type HumidityStation = {
   distance?: number;
 };
 
+// null while a field is empty or has no dew point (0 % humidity): no advice without it.
+function dewPointOrNull(temp: number | null, rh: number | null): number | null {
+  if (temp === null || rh === null) return null;
+  const dew = dewPoint(temp, rh);
+  return Number.isFinite(dew) ? dew : null;
+}
+
 export default function Page() {
   const [city, setCity] = useState("Viimsi");
   const [useGps, setUseGps] = useState(true);
   const [geo, setGeo] = useState<{ lat: number; lon: number } | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [outdoorTemp, setOutdoorTemp] = useState(15);
-  const [outdoorRh, setOutdoorRh] = useState(60);
-  const [indoorTemp, setIndoorTemp] = useState(22);
-  const [indoorRh, setIndoorRh] = useState(50);
+  const [outdoorTemp, setOutdoorTemp] = useState<number | null>(null);
+  const [outdoorRh, setOutdoorRh] = useState<number | null>(null);
+  const [indoorTemp, setIndoorTemp] = useState<number | null>(22);
+  const [indoorRh, setIndoorRh] = useState<number | null>(50);
 
   const [locationLabel, setLocationLabel] = useState<string | null>(null);
   const [forecastSix, setForecastSix] = useState<ForecastPoint | null>(null);
@@ -94,8 +100,9 @@ export default function Page() {
       }
       const temp = json.weather.main?.temp;
       const rh = json.weather.main?.humidity;
-      if (typeof temp === "number") setOutdoorTemp(Number(temp.toFixed(1)));
-      if (typeof rh === "number") setOutdoorRh(rh);
+      // A missing field clears the old one: never mix two places' readings.
+      setOutdoorTemp(typeof temp === "number" ? Number(temp.toFixed(1)) : null);
+      setOutdoorRh(typeof rh === "number" ? rh : null);
       const name = json.weather.name;
       const country = json.weather.sys?.country;
       const coords = json.weather.coord;
@@ -155,14 +162,16 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useGps, geo?.lat, geo?.lon]);
 
-  const indoorDew = useMemo(() => dewPoint(indoorTemp, indoorRh), [indoorTemp, indoorRh]);
-  const outdoorDew = useMemo(() => dewPoint(outdoorTemp, outdoorRh), [outdoorTemp, outdoorRh]);
+  const indoorDew = useMemo(() => dewPointOrNull(indoorTemp, indoorRh), [indoorTemp, indoorRh]);
+  const outdoorDew = useMemo(() => dewPointOrNull(outdoorTemp, outdoorRh), [outdoorTemp, outdoorRh]);
 
   const grid = useMemo(
     () =>
       dewPointGrid(
-        { temp: indoorTemp, rh: indoorRh },
-        { temp: outdoorTemp, rh: outdoorRh }
+        indoorTemp === null || indoorRh === null ? undefined : { temp: indoorTemp, rh: indoorRh },
+        outdoorTemp === null || outdoorRh === null
+          ? undefined
+          : { temp: outdoorTemp, rh: outdoorRh }
       ),
     [indoorTemp, indoorRh, outdoorTemp, outdoorRh]
   );
@@ -234,8 +243,8 @@ export default function Page() {
               <input
                 type="number"
                 step="0.5"
-                value={outdoorTemp}
-                onChange={(e) => setOutdoorTemp(parseFloat(e.target.value))}
+                value={outdoorTemp ?? ""}
+                onChange={(e) => setOutdoorTemp(e.target.value === "" ? null : parseFloat(e.target.value))}
               />
             </label>
             <label>
@@ -243,8 +252,8 @@ export default function Page() {
               <input
                 type="number"
                 step="1"
-                value={outdoorRh}
-                onChange={(e) => setOutdoorRh(parseFloat(e.target.value))}
+                value={outdoorRh ?? ""}
+                onChange={(e) => setOutdoorRh(e.target.value === "" ? null : parseFloat(e.target.value))}
               />
             </label>
           </div>
@@ -255,8 +264,8 @@ export default function Page() {
               <input
                 type="number"
                 step="0.5"
-                value={indoorTemp}
-                onChange={(e) => setIndoorTemp(parseFloat(e.target.value))}
+                value={indoorTemp ?? ""}
+                onChange={(e) => setIndoorTemp(e.target.value === "" ? null : parseFloat(e.target.value))}
               />
             </label>
             <label>
@@ -264,22 +273,28 @@ export default function Page() {
               <input
                 type="number"
                 step="1"
-                value={indoorRh}
-                onChange={(e) => setIndoorRh(parseFloat(e.target.value))}
+                value={indoorRh ?? ""}
+                onChange={(e) => setIndoorRh(e.target.value === "" ? null : parseFloat(e.target.value))}
               />
             </label>
           </div>
 
           <div className="grid two" style={{ marginTop: 16 }}>
             <div className="pill">
-              Indoor dew point: {indoorDew.toFixed(1)} °C
+              Indoor dew point: {indoorDew?.toFixed(1) ?? "--"} °C
             </div>
             <div className="pill">
-              Outdoor dew point: {outdoorDew.toFixed(1)} °C
+              Outdoor dew point: {outdoorDew?.toFixed(1) ?? "--"} °C
             </div>
           </div>
 
-          <p style={{ marginTop: 12 }}>{recommendation(indoorDew, outdoorDew)}</p>
+          <p style={{ marginTop: 12 }}>
+            {indoorDew !== null && outdoorDew !== null
+              ? recommendation(indoorDew, outdoorDew)
+              : outdoorDew === null && loading
+                ? "Loading outdoor weather."
+                : `No advice yet. Enter the ${outdoorDew === null ? "outdoor" : "indoor"} temperature and humidity.`}
+          </p>
 
           {(forecastSix || forecastTwelve) && (
             <div style={{ marginTop: 12 }}>
@@ -433,7 +448,7 @@ export default function Page() {
               </div>
             )}
             <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid rgba(148, 163, 184, 0.2)" }}>
-              <strong>OpenWeatherMap humidity (comparison):</strong> {outdoorRh.toFixed(0)}%
+              <strong>OpenWeatherMap humidity (comparison):</strong> {outdoorRh?.toFixed(0) ?? "--"}%
             </div>
           </div>
         </div>

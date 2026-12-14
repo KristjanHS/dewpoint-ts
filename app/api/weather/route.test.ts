@@ -56,6 +56,20 @@ describe("GET /api/weather", () => {
     expect(body.detail).toBe("city not found");
   });
 
+  it("never returns the API key, on success or on an upstream error", async () => {
+    vi.stubEnv("OPENWEATHER_API_KEY", "test-key");
+    const weather = { coord: { lat: 59.4, lon: 24.7 } };
+    vi.stubGlobal("fetch", vi.fn(async () => makeRes({ json: async () => weather })));
+    const ok = await GET(req("city=Tallinn"));
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).not.toContain("test-key");
+
+    vi.stubGlobal("fetch", vi.fn(async () => makeRes({ ok: false, status: 404 })));
+    const failed = await GET(req("city=Nowhere"));
+    expect(failed.status).toBe(404);
+    expect(await failed.text()).not.toContain("test-key");
+  });
+
   it("resolves the closest forecast points for ~6h and ~12h on the happy path", async () => {
     vi.stubEnv("OPENWEATHER_API_KEY", "test-key");
     vi.useFakeTimers();
