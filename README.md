@@ -1,7 +1,7 @@
 # dewpoint-ts
 [![CI](https://github.com/KristjanHS/dewpoint-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/KristjanHS/dewpoint-ts/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Compare indoor and outdoor dew points to know when to ventilate, for optimal indoor humidity.
+Dew point tracks how much water vapour the air holds, whatever its temperature, while relative humidity shifts as the air warms or cools, so cold outdoor air at 90% humidity can still be drier than indoor air. Compare indoor and outdoor dew points to know when to ventilate, for optimal indoor humidity.
 
 Live: [https://dewpoint-ts.vercel.app](https://dewpoint-ts.vercel.app)
 

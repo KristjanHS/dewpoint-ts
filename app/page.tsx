@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { dewPoint, dewPointGrid, recommendation } from "../lib/dewpoint";
+import { degToCompass } from "../lib/geo";
 
 const Plot = dynamic(() => import("react-plotly.js"), { ssr: false });
 
@@ -182,12 +183,11 @@ export default function Page() {
 
   return (
     <div className="container">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0 }}>Dew Point Advisor</h1>
-        <span className="pill">Vercel-ready Next.js</span>
-      </div>
+      <h1 style={{ margin: 0 }}>Dew Point Advisor</h1>
 
       <p className="muted" style={{ marginTop: 6, marginBottom: 18 }}>
+        Dew point tracks how much water vapour the air holds, whatever its temperature, while relative humidity
+        shifts as the air warms or cools, so cold outdoor air at 90% humidity can still be drier than indoor air.
         Compare indoor vs outdoor dew points to decide when to ventilate. Uses OpenWeather for live data and forecasts.
       </p>
 
@@ -410,7 +410,8 @@ export default function Page() {
               )}
               {beachData.wd10ma && (
                 <div>
-                  <strong>Wind direction:</strong> {Math.round(parseFloat(beachData.wd10ma))}°
+                  <strong>Wind direction:</strong> {degToCompass(parseFloat(beachData.wd10ma))} (
+                  {Math.round(parseFloat(beachData.wd10ma))}°)
                 </div>
               )}
             </div>
